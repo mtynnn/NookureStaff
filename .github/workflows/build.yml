@@ -1,11 +1,12 @@
-# This workflow will build a Java project with Maven
-# For more information see: https://help.github.com/actions/language-and-framework-guides/building-and-testing-java-with-maven
-
 name: NookureStaff build
 
+permissions:
+  contents: read
+
 on:
+  workflow_dispatch:
   push:
-    branches: [ release/1.x ]
+    branches: [ valerin/jdbc-26.2 ]
   pull_request:
     branches: [ release/1.x]
 jobs:
@@ -18,6 +19,8 @@ jobs:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - name: Checkout main branch from GitHub
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       # Runs a single command using the runners shell
       - name: Setting up JDK 25
         uses: actions/setup-java@v4
@@ -30,10 +33,12 @@ jobs:
       - name: Execute Gradle build
         run: |
           chmod +x gradlew
-          ./gradlew shadowJar
-          mkdir staging && cp build/libs/*.jar staging
+          nookure_staff_version=valerin-jdbc1 ./gradlew --no-daemon -Dorg.gradle.java.home="$JAVA_HOME" test shadowJar
+          mkdir staging
+          cp build/libs/NookureStaff-1.5.9-valerin-jdbc1.jar staging/
+          (cd staging && sha256sum *.jar > SHA256SUMS)
       - name: Upload the jar
         uses: actions/upload-artifact@v4
         with:
-          name: NookureStaff
+          name: NookureStaff-${{ github.sha }}
           path: staging
