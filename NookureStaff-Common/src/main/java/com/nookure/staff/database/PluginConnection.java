@@ -76,17 +76,13 @@ public class PluginConnection extends AbstractPluginConnection {
     private void loadMySQL(@NotNull DatabaseConfig config) {
         requireNonNull(config, "config is null");
 
-        HikariConfig hikariConfig = getHikariConfig(config);
-
         try {
-            hikariDataSource = new HikariDataSource(hikariConfig);
+            hikariDataSource = new HikariDataSource(getHikariConfig(config));
             connection = hikariDataSource.getConnection();
             loadEbean(config);
         } catch (Exception e) {
-            logger.severe("An error occurred while connecting to the database");
-            logger.severe("Now trying to connect to SQLite");
-            logger.severe(e);
-            loadSqlite(config);
+            close();
+            throw new IllegalStateException("Unable to initialize the configured MySQL storage", e);
         }
     }
 
@@ -136,6 +132,7 @@ public class PluginConnection extends AbstractPluginConnection {
 
         HikariConfig hikariConfig = new HikariConfig();
         if (config.getType() == DataProvider.MYSQL) {
+            hikariConfig.setDriverClassName("com.mysql.cj.jdbc.Driver");
             hikariConfig.setJdbcUrl("jdbc:mysql://"
                     + config.getHost()
                     + ":"
